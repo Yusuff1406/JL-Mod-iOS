@@ -1,0 +1,47 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+concurrency: {group: "build-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - name: Java libraries
+        run: java/build.sh
+      - name: Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen
+          xcodebuild -version
+      - name: Build
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild -project JLMod.xcodeproj -scheme JLMod -configuration Release -sdk iphoneos -destination generic/platform=iOS \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} > ../device.log 2>&1 || { grep -E "error:|error |Undefined|symbol\(s\)|\"_" ../device.log | sort -u | head -80; tail -5 ../device.log; exit 1; }
+          grep -E "\.swift:.*warning:" ../device.log | sort -u | head -30 || true
+      - name: Package
+        run: |
+          mkdir -p Payload && cp -R ios/build/Build/Products/Release-iphoneos/JL-Mod.app Payload/
+          zip -qry -9 JL-Mod.ipa Payload && ls -la JL-Mod.ipa
+      - uses: actions/upload-artifact@v4
+        with: {name: JL-Mod, path: JL-Mod.ipa}
+      - name: Simulator screenshots
+        if: always() && !cancelled()
+        continue-on-error: true
+        timeout-minutes: 20
+        run: ios/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: |
+            shots
+            *.log

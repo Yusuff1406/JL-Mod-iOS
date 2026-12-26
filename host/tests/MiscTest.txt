@@ -1,0 +1,4 @@
+wait 22000
+shot a
+stop
+wait 200

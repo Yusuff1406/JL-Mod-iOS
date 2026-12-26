@@ -1,0 +1,7 @@
+microedition.platform: Nokia 6233
+microedition.encoding: windows-1251
+microedition.configuration: CLDC-1.1
+microedition.profiles: MIDP-2.0
+jl.font.small: 18
+jl.font.medium: 22
+jl.font.large: 26

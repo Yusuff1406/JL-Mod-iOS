@@ -1,0 +1,185 @@
+// Generated from JL-Mod's VirtualKeyboard.java (Apache License 2.0): key, neighbour it sticks to, side, visible.
+enum KeyTables {
+    static let rows: [Int: String] = [
+        1: """
+        0 SCREEN INT_SOUTH 1
+        * 0 EXT_WEST 1
+        # 0 EXT_EAST 1
+        7 * EXT_NORTH 1
+        8 7 EXT_EAST 1
+        9 8 EXT_EAST 1
+        4 7 EXT_NORTH 1
+        5 4 EXT_EAST 1
+        6 5 EXT_EAST 1
+        1 4 EXT_NORTH 1
+        2 1 EXT_EAST 1
+        3 2 EXT_EAST 1
+        L 1 EXT_NORTH 1
+        FIRE 2 EXT_NORTH 1
+        R 3 EXT_NORTH 1
+        A SCREEN INT_NORTHWEST 0
+        B SCREEN INT_NORTHEAST 0
+        C A EXT_SOUTH 0
+        D B EXT_SOUTH 0
+        UP_LEFT C EXT_SOUTH 0
+        UP C EXT_SOUTHEAST 0
+        UP_RIGHT D EXT_SOUTH 0
+        LEFT UP_LEFT EXT_SOUTH 0
+        MENU UP EXT_SOUTH 0
+        RIGHT UP_RIGHT EXT_SOUTH 0
+        DOWN_LEFT LEFT EXT_SOUTH 0
+        DOWN MENU EXT_SOUTH 0
+        DOWN_RIGHT RIGHT EXT_SOUTH 0
+        """,
+        2: """
+        0 SCREEN INT_SOUTH 1
+        * 0 EXT_WEST 1
+        # 0 EXT_EAST 1
+        7 * EXT_NORTH 1
+        DOWN 7 EXT_EAST 1
+        9 DOWN EXT_EAST 1
+        LEFT 7 EXT_NORTH 1
+        FIRE LEFT EXT_EAST 1
+        RIGHT FIRE EXT_EAST 1
+        1 LEFT EXT_NORTH 1
+        UP 1 EXT_EAST 1
+        3 UP EXT_EAST 1
+        L 1 EXT_NORTH 1
+        MENU UP EXT_NORTH 1
+        R 3 EXT_NORTH 1
+        A SCREEN INT_NORTHWEST 0
+        B SCREEN INT_NORTHEAST 0
+        C A EXT_SOUTH 0
+        D B EXT_SOUTH 0
+        UP_LEFT C EXT_SOUTH 0
+        2 C EXT_SOUTHEAST 0
+        UP_RIGHT D EXT_SOUTH 0
+        4 UP_LEFT EXT_SOUTH 0
+        5 2 EXT_SOUTH 0
+        6 UP_RIGHT EXT_SOUTH 0
+        DOWN_LEFT 4 EXT_SOUTH 0
+        DOWN_RIGHT 6 EXT_SOUTH 0
+        8 5 EXT_SOUTH 0
+        """,
+        3: """
+        DOWN_RIGHT SCREEN INT_SOUTHEAST 1
+        DOWN DOWN_RIGHT EXT_WEST 1
+        DOWN_LEFT DOWN EXT_WEST 1
+        LEFT DOWN_LEFT EXT_NORTH 1
+        RIGHT DOWN_RIGHT EXT_NORTH 1
+        UP_RIGHT RIGHT EXT_NORTH 1
+        UP UP_RIGHT EXT_WEST 1
+        UP_LEFT UP EXT_WEST 1
+        FIRE DOWN_RIGHT EXT_NORTHWEST 1
+        L UP_LEFT EXT_NORTH 1
+        R UP_RIGHT EXT_NORTH 1
+        * SCREEN INT_SOUTHWEST 1
+        0 * EXT_EAST 1
+        # 0 EXT_EAST 1
+        7 * EXT_NORTH 1
+        8 7 EXT_EAST 1
+        9 8 EXT_EAST 1
+        4 7 EXT_NORTH 1
+        5 4 EXT_EAST 1
+        6 5 EXT_EAST 1
+        1 4 EXT_NORTH 1
+        2 1 EXT_EAST 1
+        3 2 EXT_EAST 1
+        D 1 EXT_NORTH 0
+        C 3 EXT_NORTH 0
+        A SCREEN INT_NORTHWEST 0
+        B SCREEN INT_NORTHEAST 0
+        MENU UP EXT_NORTH 1
+        """,
+        4: """
+        DOWN_LEFT SCREEN INT_SOUTHWEST 1
+        DOWN DOWN_LEFT EXT_EAST 1
+        DOWN_RIGHT DOWN EXT_EAST 1
+        LEFT DOWN_LEFT EXT_NORTH 1
+        RIGHT DOWN_RIGHT EXT_NORTH 1
+        UP_RIGHT RIGHT EXT_NORTH 1
+        UP UP_RIGHT EXT_WEST 1
+        UP_LEFT UP EXT_WEST 1
+        FIRE DOWN_RIGHT EXT_NORTHWEST 1
+        L UP_LEFT EXT_NORTH 1
+        R UP_RIGHT EXT_NORTH 1
+        # SCREEN INT_SOUTHEAST 1
+        0 # EXT_WEST 1
+        * 0 EXT_WEST 1
+        7 * EXT_NORTH 1
+        8 7 EXT_EAST 1
+        9 8 EXT_EAST 1
+        4 7 EXT_NORTH 1
+        5 4 EXT_EAST 1
+        6 5 EXT_EAST 1
+        1 4 EXT_NORTH 1
+        2 1 EXT_EAST 1
+        3 2 EXT_EAST 1
+        D 1 EXT_NORTH 0
+        C 3 EXT_NORTH 0
+        A SCREEN INT_NORTHWEST 0
+        B SCREEN INT_NORTHEAST 0
+        MENU UP EXT_NORTH 1
+        """,
+        5: """
+        0 SCREEN INT_SOUTH 1
+        * 0 EXT_WEST 1
+        # 0 EXT_EAST 1
+        7 * EXT_NORTH 1
+        8 7 EXT_EAST 1
+        9 8 EXT_EAST 1
+        4 7 EXT_NORTH 1
+        5 4 EXT_EAST 1
+        6 5 EXT_EAST 1
+        1 4 EXT_NORTH 1
+        2 1 EXT_EAST 1
+        3 2 EXT_EAST 1
+        L 1 EXT_WEST 1
+        R 3 EXT_EAST 1
+        UP SCREEN INT_NORTH 0
+        UP_LEFT UP EXT_WEST 0
+        UP_RIGHT UP EXT_EAST 0
+        FIRE UP EXT_SOUTH 0
+        LEFT UP_LEFT EXT_SOUTH 0
+        RIGHT UP_RIGHT EXT_SOUTH 0
+        DOWN_LEFT LEFT EXT_SOUTH 0
+        DOWN_RIGHT RIGHT EXT_SOUTH 0
+        DOWN DOWN_LEFT EXT_EAST 0
+        A 4 EXT_WEST 0
+        B 6 EXT_EAST 0
+        C 7 EXT_WEST 0
+        D 9 EXT_EAST 0
+        MENU SCREEN INT_NORTHEAST 0
+        """,
+        6: """
+        DOWN SCREEN INT_SOUTH 1
+        DOWN_RIGHT DOWN EXT_EAST 1
+        DOWN_LEFT DOWN EXT_WEST 1
+        LEFT DOWN_LEFT EXT_NORTH 1
+        RIGHT DOWN_RIGHT EXT_NORTH 1
+        UP_RIGHT RIGHT EXT_NORTH 1
+        UP UP_RIGHT EXT_WEST 1
+        UP_LEFT UP EXT_WEST 1
+        FIRE DOWN_RIGHT EXT_NORTHWEST 1
+        L UP_LEFT EXT_WEST 1
+        R UP_RIGHT EXT_EAST 1
+        1 2 EXT_WEST 0
+        2 SCREEN INT_NORTH 0
+        3 2 EXT_EAST 0
+        4 1 EXT_SOUTH 0
+        5 2 EXT_SOUTH 0
+        6 3 EXT_SOUTH 0
+        7 4 EXT_SOUTH 0
+        8 5 EXT_SOUTH 0
+        9 6 EXT_SOUTH 0
+        * 7 EXT_SOUTH 0
+        0 8 EXT_SOUTH 0
+        # 9 EXT_SOUTH 0
+        A LEFT EXT_WEST 0
+        B RIGHT EXT_EAST 0
+        C DOWN_LEFT EXT_WEST 0
+        D DOWN_RIGHT EXT_EAST 0
+        MENU SCREEN INT_NORTHEAST 0
+        """,
+    ]
+}

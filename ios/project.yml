@@ -1,0 +1,130 @@
+name: JLMod
+options:
+  bundleIdPrefix: io.github.yusuff1406
+  deploymentTarget: {iOS: "15.0"}
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CLANG_ENABLE_OBJC_ARC: YES
+    USE_HEADERMAP: NO
+    DEAD_CODE_STRIPPING: YES
+targets:
+  JLCore:
+    type: library.static
+    platform: iOS
+    sources:
+      - {path: ../native/core, includes: ["*.c"]}
+      - {path: ../native/audio, includes: ["*.c"]}
+      - {path: ../native/micro3d, includes: ["*.c"]}
+      - {path: ../native/m3g, includes: ["*.c", "src/m3g_core.c", "src/m3g_ios.c", "src/m3g_ios_gl.c"]}
+      - {path: ../native/ios, includes: ["*.m"]}
+      - {path: ../native/minijvm/jvm, includes: ["*.c"]}
+      - {path: ../native/minijvm/utils, includes: ["*.c", "https/*.c", "https/mbedtls/library/*.c", "mimalloc/src/static.c"]}
+      - {path: ../native/sonivox, includes: ["host_src/*.c", "lib_src/*.c"]}
+    settings:
+      base:
+        SKIP_INSTALL: YES
+        GCC_C_LANGUAGE_STANDARD: gnu11
+        GCC_OPTIMIZATION_LEVEL: "2"
+        GCC_WARN_INHIBIT_ALL_WARNINGS: YES
+        GCC_STRICT_ALIASING: NO
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/../native
+          - $(SRCROOT)/../native/core
+          - $(SRCROOT)/../native/audio
+          - $(SRCROOT)/../native/micro3d
+          - $(SRCROOT)/../native/ios
+          - $(SRCROOT)/../native/ios/shim
+          - $(SRCROOT)/../native/m3g
+          - $(SRCROOT)/../native/m3g/inc
+          - $(SRCROOT)/../native/minijvm/jvm
+          - $(SRCROOT)/../native/minijvm/utils
+          - $(SRCROOT)/../native/minijvm/utils/https
+          - $(SRCROOT)/../native/minijvm/utils/sljit
+          - $(SRCROOT)/../native/minijvm/utils/mimalloc/include
+          - $(SRCROOT)/../native/minijvm/utils/https/mbedtls/include
+          - $(SRCROOT)/../native/sonivox/include
+          - $(SRCROOT)/../native/sonivox/host_src
+          - $(SRCROOT)/../native/sonivox/lib_src
+        OTHER_CFLAGS: >-
+          -DNDEBUG -DJL_NO_JIT -DM3G_TARGET_GENERIC -DGLES_SILENCE_DEPRECATION -Wno-error -Wno-implicit-function-declaration -Wno-int-conversion
+          -Wno-incompatible-pointer-types -Wno-incompatible-function-pointer-types
+          -DUNIFIED_DEBUG_MESSAGES -DEAS_WT_SYNTH -D_IMELODY_PARSER -D_RTTTL_PARSER -D_OTA_PARSER -D_XMF_PARSER -DNUM_OUTPUT_CHANNELS=2
+          -D_SAMPLE_RATE_22050 -DMAX_SYNTH_VOICES=64 -D_16_BIT_SAMPLES -D_FILTER_ENABLED -DDLS_SYNTHESIZER -D_REVERB_ENABLED
+          -DFILE_HEADER_SEARCH -DMMAPI_SUPPORT -DJET_INTERFACE -Dfalse=0 -D_CHORUS_ENABLED
+  JLMod:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Resources/Assets.xcassets
+      - {path: Resources/Licences.txt, buildPhase: resources}
+      - {path: ../java/build/minijvm_rt.jar, buildPhase: resources}
+      - {path: ../java/build/j2me_api.jar, buildPhase: resources}
+    dependencies:
+      - target: JLCore
+      - {sdk: OpenGLES.framework}
+      - {sdk: AVFoundation.framework}
+      - {sdk: AudioToolbox.framework}
+      - {sdk: CoreText.framework}
+      - {sdk: ImageIO.framework}
+      - {sdk: Metal.framework}
+      - {sdk: GameController.framework}
+      - {sdk: CoreHaptics.framework}
+      - {sdk: Security.framework}
+      - {sdk: libz.tbd}
+      - {sdk: libiconv.tbd}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.yusuff1406.jlmod
+        PRODUCT_NAME: JL-Mod
+        PRODUCT_MODULE_NAME: JLMod
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/JLMod-Bridging-Header.h
+        HEADER_SEARCH_PATHS: [$(SRCROOT)/../native/core, $(SRCROOT)/../native/audio, $(SRCROOT)/../native/ios]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: JL-Mod
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru]
+        CFBundleAllowMixedLocalizations: true
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CADisableMinimumFrameDurationOnPhone: true
+        GCSupportsControllerUserInteraction: true
+        NSAppTransportSecurity: {NSAllowsArbitraryLoads: true}
+        NSPhotoLibraryAddUsageDescription: Скриншоты игр сохраняются в «Фото». Game screenshots are saved to Photos.
+        NSLocalNetworkUsageDescription: Нужно играм с сетевым режимом. Games with network play need it.
+        CFBundleURLTypes:
+          - {CFBundleURLName: io.github.yusuff1406.jlmod, CFBundleURLSchemes: [jlmod]}
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.sun.java-archive
+            UTTypeDescription: Java Archive
+            UTTypeConformsTo: [public.data, public.archive, public.zip-archive]
+            UTTypeTagSpecification: {public.filename-extension: [jar], public.mime-type: [application/java-archive]}
+          - UTTypeIdentifier: com.sun.j2me.app-descriptor
+            UTTypeDescription: Java Application Descriptor
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification: {public.filename-extension: [jad], public.mime-type: [text/vnd.sun.j2me.app-descriptor]}
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Java game
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.sun.java-archive, com.sun.j2me.app-descriptor]
+schemes:
+  JLMod:
+    build: {targets: {JLMod: all}}
+    run: {config: Release}

@@ -1,0 +1,14 @@
+wait 1200
+shot shapes
+ev 10 1 1 0
+wait 300
+shot text
+ev 10 1 1 0
+wait 300
+shot images
+key 50
+tap 30 40
+wait 200
+key -7
+wait 200
+stop
