@@ -24,7 +24,6 @@ final class GameViewController: UIViewController, UIKeyInput {
     private var ended = false, paused = false, leaving = false
     private var lockedOrientation: UIInterfaceOrientationMask?
     private var typing = false
-    private var roomShare = 1.0
     private let scopes = UISegmentedControl(items: [T("Кнопка", "Key"), T("Группа", "Group"), T("Все", "All")])
 
     init(game: Game, midlet: Midlet) {
@@ -277,7 +276,7 @@ final class GameViewController: UIViewController, UIKeyInput {
             let u = min(normal * scale, area.height / rows, area.width / 2 / 3)
             unit = CGSize(width: u, height: u)
         }
-        roomShare = Double(room.height / area.height)
+        keys.room = Double(room.height / area.height)
         var w = size.width, h = size.height
         switch profile.scaleType {
         case 0: break
@@ -475,7 +474,7 @@ final class GameViewController: UIViewController, UIKeyInput {
         if profile.keyboardType != 0, !old.isEmpty, !LayoutLibrary.contains(old) {
             LayoutLibrary.save(old, as: game.name + T(" (прежняя)", " (previous)"))
         }
-        keys.snapshot(type: profile.keyboardType, room: roomShare)
+        keys.snapshot(type: profile.keyboardType)
         game.config.save(keys.layout)
         var p = profile
         p.keyboardType = 0

@@ -225,22 +225,23 @@ final class KeyboardView: UIView {
         remember(name)
         setNeedsDisplay()
     }
-    private func remember(_ name: String) {
+    /// Share of the height the picture has, to be kept with an own layout
+    var room: Double?
+
+    private func placed(_ name: String) -> KeyLayout.Placed {
         let r = rects[name]!
-        let p = KeyLayout.Placed(x: Double((r.midX - area.minX) / area.width), y: Double((r.midY - area.minY) / area.height), w: Double(r.width / area.width), h: Double(r.height / area.height))
-        if area.width > area.height {
-            if layout.landscapeKeys == nil { layout.landscapeKeys = [:] }
-            layout.landscapeKeys![name] = p
-        } else {
-            if layout.portraitKeys == nil { layout.portraitKeys = [:] }
-            layout.portraitKeys![name] = p
-        }
+        return KeyLayout.Placed(x: Double((r.midX - area.minX) / area.width), y: Double((r.midY - area.minY) / area.height), w: Double(r.width / area.width), h: Double(r.height / area.height))
     }
-    /// An own layout with exactly what is on the screen now. `room` is the height of the picture's part.
-    func snapshot(type: Int, room: Double?) {
+    private func remember(_ name: String) {
+        // The first change in this orientation keeps the places of all the other keys too
+        if (area.width > area.height ? layout.landscapeKeys : layout.portraitKeys) == nil { snapshot(type: 0) }
+        if area.width > area.height { layout.landscapeKeys?[name] = placed(name) } else { layout.portraitKeys?[name] = placed(name) }
+    }
+    /// An own layout with exactly what is on the screen now
+    func snapshot(type: Int) {
         if type != 0 { layout = KeyLayout(); layout.base = type }
-        if area.width <= area.height, layout.portraitRoom == nil { layout.portraitRoom = room }
-        rects.keys.forEach { remember($0) }
+        let all = Dictionary(uniqueKeysWithValues: rects.keys.map { ($0, placed($0)) })
+        if area.width > area.height { layout.landscapeKeys = all } else { layout.portraitKeys = all; layout.portraitRoom = room }
     }
 
     enum Scope: Int { case key, group, all }
