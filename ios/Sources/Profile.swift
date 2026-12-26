@@ -72,8 +72,8 @@ struct Profile: Equatable {
 
     /// "key: value" lines for the emulator core
     func launchProperties(jad: String?) -> String {
-        let locale = Locale.current
-        var out = ["microedition.locale: \(locale.languageCode ?? "en")-\(locale.regionCode ?? "US")"]
+        let locale = Locale(identifier: Locale.preferredLanguages.first ?? "en-US")
+        var out = ["microedition.locale: \(locale.languageCode ?? "en")-\(locale.regionCode ?? Locale.current.regionCode ?? "US")"]
         out += properties.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         func add(_ k: String, _ v: Any) { out.append("jl.\(k): \(v)") }
         add("screen.width", width); add("screen.height", height)

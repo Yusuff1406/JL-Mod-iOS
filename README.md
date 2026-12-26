@@ -16,7 +16,7 @@
 
 ## Установка
 
-Скачай `JL-Mod.ipa` из последней сборки во вкладке Actions и подпиши его в Feather, AltStore, SideStore или другой программе. Файл не подписан.
+Скачай [JL-Mod.ipa](https://github.com/Yusuff1406/JL-Mod-iOS/raw/builds/JL-Mod.ipa) и подпиши его в Feather, AltStore, SideStore или другой программе. Файл не подписан.
 
 ## Как устроено
 

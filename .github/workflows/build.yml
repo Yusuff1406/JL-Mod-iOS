@@ -7,6 +7,7 @@ on:
     inputs:
       runner: {description: macOS image, default: macos-26, type: choice, options: [macos-26, macos-15, macos-14, macos-latest]}
 concurrency: {group: "build-${{ github.ref }}", cancel-in-progress: true}
+permissions: {contents: write}
 jobs:
   ios:
     runs-on: ${{ inputs.runner || 'macos-26' }}
@@ -47,3 +48,13 @@ jobs:
           path: |
             shots
             *.log
+      - name: Publish to the builds branch
+        if: always() && !cancelled()
+        run: |
+          [ -f JL-Mod.ipa ] || exit 0
+          mkdir out && cp JL-Mod.ipa out/ && cp -R shots out/ 2>/dev/null || true
+          mkdir -p out/logs && cp *.log out/logs/ 2>/dev/null; rm -f out/logs/device.log out/logs/simulator.log
+          echo "Build ${{ github.run_number }}, commit ${{ github.sha }}" > out/build.txt
+          cd out && git init -q -b builds && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds
