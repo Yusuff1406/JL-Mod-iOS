@@ -141,17 +141,13 @@ final class Library: ObservableObject {
         try? FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         var jars: [URL] = [], jads: [URL] = []
         for url in urls {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             let to = temp.appendingPathComponent(url.lastPathComponent)
             do {
-                var failure: NSError?, copied: Error?
-                NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &failure) { from in
-                    do { try FileManager.default.copyItem(at: from, to: to) } catch { copied = error }
-                }
-                if let e = failure ?? copied { throw e }
+                try FileCopy.copy(url, to: to)
+                // iOS leaves files opened from other applications in Documents/Inbox
+                if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
                 if to.pathExtension.lowercased() == "jad" { jads.append(to) } else { jars.append(to) }
-            } catch { message = error.localizedDescription }
+            } catch { message = T("Не удалось прочитать «\(url.lastPathComponent)»: ", "Cannot read “\(url.lastPathComponent)”: ") + error.localizedDescription }
         }
         for jar in jars {
             let jad = jads.first { j in

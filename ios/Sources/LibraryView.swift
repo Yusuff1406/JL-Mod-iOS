@@ -1,11 +1,9 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct LibraryView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var settings: AppSettings
     @State private var search = ""
-    @State private var importing = false
     @State private var sheet: Sheet?
     @State private var choosing: Game?
     @State private var deleting: Game?
@@ -26,8 +24,6 @@ struct LibraryView: View {
         }
     }
 
-    static let types = ["jar", "jad"].compactMap { UTType(filenameExtension: $0) } + [.zip]
-
     var body: some View {
         NavigationView {
             content
@@ -35,16 +31,13 @@ struct LibraryView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) { menu }
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        Button { importing = true } label: { Image(systemName: "plus") }
+                        Button { add() } label: { Image(systemName: "plus") }
                             .accessibilityLabel(T("Добавить игру", "Add a game"))
                     }
                 }
         }
         .navigationViewStyle(.stack)
         .overlay { if library.busy { ProgressView().padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) } }
-        .fileImporter(isPresented: $importing, allowedContentTypes: Self.types, allowsMultipleSelection: true) { r in
-            if case .success(let urls) = r { library.install(urls) }
-        }
         .sheet(item: $sheet) { s in
             Group {
                 switch s {
@@ -93,6 +86,7 @@ struct LibraryView: View {
     }
 
     private func has<V>(_ b: Binding<V?>) -> Binding<Bool> { Binding(get: { b.wrappedValue != nil }, set: { if !$0 { b.wrappedValue = nil } }) }
+    private func add() { FilePicker.open(multiple: true) { library.install($0) } }
     private func after(_ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: f) }
     private func start(_ g: Game) { if g.midlets.count > 1 { choosing = g } else { library.play(g, g.midlets[0]) } }
 
@@ -122,7 +116,7 @@ struct LibraryView: View {
                 Image(systemName: "gamecontroller").font(.system(size: 52, weight: .light)).foregroundColor(.accentColor)
                 Text(T("Здесь будут игры", "Your games will be here")).font(.title3.weight(.semibold))
                 Text(T("Добавь JAR-файл из «Файлов» или открой его в JL-Mod через «Поделиться».", "Add a JAR from Files, or share one to JL-Mod.")).font(.subheadline).foregroundColor(.secondary).multilineTextAlignment(.center)
-                Button { importing = true } label: { Text(T("Добавить игру", "Add a game")).padding(.horizontal, 12).padding(.vertical, 4) }.buttonStyle(.borderedProminent).padding(.top, 6)
+                Button { add() } label: { Text(T("Добавить игру", "Add a game")).padding(.horizontal, 12).padding(.vertical, 4) }.buttonStyle(.borderedProminent).padding(.top, 6)
             }
             .padding(36).frame(maxWidth: 460, maxHeight: .infinity)
         } else if settings.grid {

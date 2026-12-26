@@ -8,8 +8,6 @@ struct ConfigView: View {
     var onStart: (() -> Void)?
     @State private var p: Profile
     @State private var saving = false
-    @State private var picking: Pick?
-    @State private var importing = false
     @State private var confirmReset = false
     @State private var templates = Folders.list(Folders.templates)
     @Environment(\.dismiss) private var dismiss
@@ -36,9 +34,6 @@ struct ConfigView: View {
                 }
             }
             .onChange(of: p) { folder.save($0) }
-            .fileImporter(isPresented: $importing, allowedContentTypes: picking == .skin ? [.image] : [.item]) { r in
-                if case .success(let url) = r { add(url) }
-            }
             .sheet(isPresented: $saving) {
                 RenameView(title: T("Название профиля", "Profile name"), name: title) { name in
                     folder.save(p)
@@ -211,7 +206,7 @@ struct ConfigView: View {
             Button(T("Стандартный", "Default")) { value.wrappedValue = "" }
             ForEach(Folders.list(dir), id: \.self) { f in Button(f) { value.wrappedValue = f } }
             Divider()
-            Button { picking = kind; importing = true } label: { Label(T("Добавить файл…", "Add a file…"), systemImage: "plus") }
+            Button { FilePicker.open(kind == .skin ? [.image] : [.item]) { if let u = $0.first { add(u, kind) } } } label: { Label(T("Добавить файл…", "Add a file…"), systemImage: "plus") }
         } label: {
             HStack {
                 Text(title).foregroundColor(.primary)
@@ -222,13 +217,10 @@ struct ConfigView: View {
         }
     }
 
-    private func add(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let to = (picking == .skin ? Folders.skins : Folders.soundbanks).appendingPathComponent(url.lastPathComponent)
-        try? FileManager.default.removeItem(at: to)
-        guard (try? FileManager.default.copyItem(at: url, to: to)) != nil else { return }
-        if picking == .skin { p.skin = to.lastPathComponent } else { p.soundBank = to.lastPathComponent }
+    private func add(_ url: URL, _ kind: Pick) {
+        let to = (kind == .skin ? Folders.skins : Folders.soundbanks).appendingPathComponent(url.lastPathComponent)
+        guard (try? FileCopy.copy(url, to: to)) != nil else { return }
+        if kind == .skin { p.skin = to.lastPathComponent } else { p.soundBank = to.lastPathComponent }
     }
 }
 
@@ -288,7 +280,6 @@ struct TemplatesView: View {
     @State private var editing: Name?
     @State private var renaming: Name?
     @State private var creating = false
-    @State private var importing = false
 
     struct Name: Identifiable { let id: String }
 
@@ -316,13 +307,12 @@ struct TemplatesView: View {
                     }
                 }
                 Button { creating = true } label: { Label(T("Создать профиль", "New profile"), systemImage: "plus") }
-                Button { importing = true } label: { Label(T("Импорт config.json из JL-Mod", "Import config.json from JL-Mod"), systemImage: "square.and.arrow.down") }
+                Button { FilePicker.open { if let u = $0.first { add(u) } } } label: { Label(T("Импорт config.json из JL-Mod", "Import config.json from JL-Mod"), systemImage: "square.and.arrow.down") }
             }
             .navigationTitle(T("Профили", "Profiles")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(T("Готово", "Done")) { dismiss() } } }
             .sheet(item: $editing) { ConfigView(title: $0.id, folder: .template($0.id)) }
             .sheet(isPresented: $creating) { RenameView(title: T("Название профиля", "Profile name"), name: "") { ConfigFolder.template($0.fileName).save(Profile()); refresh() } }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .item]) { r in if case .success(let u) = r { add(u) } }
             .background {
                 Color.clear.sheet(item: $renaming) { n in
                     RenameView(title: T("Новое название", "New name"), name: n.id) { to in
@@ -341,8 +331,6 @@ struct TemplatesView: View {
         refresh()
     }
     private func add(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let d = try? Data(contentsOf: url), let p = try? JSONDecoder().decode(Profile.self, from: d) else { return }
         var name = "JL-Mod", n = 1
         while names.contains(name) { n += 1; name = "JL-Mod \(n)" }

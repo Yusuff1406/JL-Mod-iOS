@@ -23,5 +23,10 @@ run -autorun McTest -demo edit; shot 9 12-edit
 run -autorun M3GTest; shot 9 08-m3g; cp "$D/log.txt" ../m3g.log
 run -autorun McTest; shot 9 09-mascot; cp "$D/log.txt" ../mascot.log
 run -autorun MiscTest; shot 25 10-misc; cp "$D/log.txt" ../misc.log
+# Adding a game with the "+" button and from the Files application
+xcrun simctl terminate "$U" $B; rm -rf "$D"/apps/GfxTest "$D"/data/GfxTest "$D"/configs/GfxTest; mkdir -p "$D/files" /tmp/jlshots
+cp ../host/tests/out/GfxTest/GfxTest.jar "$D/files/"
+xcodebuild test -project JLMod.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath build ARCHS=arm64 CODE_SIGN_IDENTITY=- > ../check-run.log 2>&1
+grep -E "error:|Test Case|\\[check\\]" ../check-run.log | tail -40; cp /tmp/jlshots/*.png ../shots/
 grep "##" ../misc.log | head -60
 ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i jl-mod && cp ~/Library/Logs/DiagnosticReports/JL-Mod* .. ; for f in ../JL-Mod*.ips; do [ -f "$f" ] && mv "$f" "$f.log"; done; true

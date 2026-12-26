@@ -124,7 +124,22 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes: [com.sun.java-archive, com.sun.j2me.app-descriptor]
+          # Any file: otherwise JL-Mod is missing from the share sheet when another application has its own name for .jar
+          - CFBundleTypeName: File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.data, public.item, public.archive, public.zip-archive]
+  Check:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Check]
+    dependencies: [{target: JLMod}]
+    settings:
+      base: {GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: io.github.yusuff1406.jlmod.check}
 schemes:
+  Check:
+    build: {targets: {JLMod: all, Check: [test]}}
+    test: {config: Release, targets: [Check]}
   JLMod:
     build: {targets: {JLMod: all}}
     run: {config: Release}
