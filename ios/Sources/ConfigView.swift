@@ -8,6 +8,7 @@ struct ConfigView: View {
     var onStart: (() -> Void)?
     @State private var p: Profile
     @State private var saving = false
+    @State private var layouts = LayoutLibrary.names
     @State private var confirmReset = false
     @State private var templates = Folders.list(Folders.templates)
     @Environment(\.dismiss) private var dismiss
@@ -123,6 +124,15 @@ struct ConfigView: View {
             Toggle(T("Показывать", "Show"), isOn: $p.showKeyboard)
             if p.showKeyboard {
                 Picker(T("Раскладка", "Layout"), selection: $p.keyboardType) { ForEach(KeyLayout.types, id: \.0) { Text($0.1).tag($0.0) } }
+                if p.keyboardType != 0 { KeySizeSlider(value: $p.keyScale) }
+                if !layouts.isEmpty {
+                    Menu(T("Мои раскладки", "My layouts")) {
+                        ForEach(layouts, id: \.self) { n in
+                            Button(n) { if let l = LayoutLibrary.load(n) { folder.save(l); p.keyboardType = 0 } }
+                        }
+                    }
+                    NavigationLink(T("Управлять раскладками", "Manage layouts")) { LayoutsView(names: $layouts) }
+                }
                 Picker(T("Форма кнопок", "Key shape"), selection: $p.keyShape) {
                     Text(T("Овальные", "Oval")).tag(0)
                     Text(T("Прямоугольные", "Rectangular")).tag(1)
@@ -221,6 +231,27 @@ struct ConfigView: View {
         let to = (kind == .skin ? Folders.skins : Folders.soundbanks).appendingPathComponent(url.lastPathComponent)
         guard (try? FileCopy.copy(url, to: to)) != nil else { return }
         if kind == .skin { p.skin = to.lastPathComponent } else { p.soundBank = to.lastPathComponent }
+    }
+}
+
+/// Saved keyboards: renaming and deleting.
+struct LayoutsView: View {
+    @Binding var names: [String]
+    @State private var renaming: TemplatesView.Name?
+    var body: some View {
+        List {
+            ForEach(names, id: \.self) { n in
+                Button { renaming = TemplatesView.Name(id: n) } label: { Text(n).foregroundColor(.primary) }
+            }.onDelete { i in
+                i.map { names[$0] }.forEach { LayoutLibrary.delete($0) }
+                names = LayoutLibrary.names
+            }
+        }
+        .navigationTitle(T("Мои раскладки", "My layouts"))
+        .toolbar { EditButton() }
+        .sheet(item: $renaming) { n in
+            RenameView(title: T("Новое название", "New name"), name: n.id) { LayoutLibrary.rename(n.id, to: $0); names = LayoutLibrary.names }
+        }
     }
 }
 

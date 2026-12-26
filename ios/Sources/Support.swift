@@ -37,7 +37,7 @@ extension String {
 enum Folders {
     static let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     static let apps = make("apps"), data = make("data"), configs = make("configs"), templates = make("templates")
-    static let soundbanks = make("soundbanks"), skins = make("skins"), files = make("files")
+    static let soundbanks = make("soundbanks"), skins = make("skins"), files = make("files"), layouts = make("layouts")
     static let log = documents.appendingPathComponent("log.txt")
 
     private static func make(_ name: String) -> URL {

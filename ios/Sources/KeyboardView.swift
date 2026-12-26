@@ -12,7 +12,7 @@ final class KeyboardView: UIView {
     var screenSize = CGSize(width: 240, height: 320)
     /// While a form of the game is on the screen the keys stay out of its way
     var enabled = true { didSet { if !enabled { releaseAll() }; setNeedsDisplay() } }
-    var editing = false { didSet { releaseAll(); selected = nil; setNeedsDisplay() } }
+    var editing = false { didSet { pinch.isEnabled = editing; releaseAll(); selected = nil; setNeedsDisplay() } }
     private(set) var selected: String? { didSet { onSelect?(selected) } }
 
     var onKey: ((Int, Int) -> Void)?                 // event type, key code
@@ -27,6 +27,7 @@ final class KeyboardView: UIView {
     private var dragStart = CGPoint.zero, dragCentre = CGPoint.zero
     private var hideTimer: Timer?
     private var faded = false
+    private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
     private let haptic = UIImpactFeedbackGenerator(style: .light)
 
     override init(frame: CGRect) {
@@ -35,10 +36,12 @@ final class KeyboardView: UIView {
         isOpaque = false
         isMultipleTouchEnabled = true
         contentMode = .redraw
+        pinch.isEnabled = false
+        addGestureRecognizer(pinch)
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    func arrange(in area: CGRect, unit: CGFloat) {
+    func arrange(in area: CGRect, unit: CGSize) {
         self.area = area
         (rects, visible) = layout.place(type: profile.keyboardType, in: area, unit: unit)
         releaseAll()
@@ -68,7 +71,7 @@ final class KeyboardView: UIView {
     private func drawKey(_ c: CGContext, _ name: String, alpha: CGFloat) {
         guard let key = VirtualKey.all[name], let full = rects[name] else { return }
         let r = full.insetBy(dx: 2, dy: 2)
-        let down = held.values.contains(name) || (editing && selected == name)
+        let down = held.values.contains(name) || (editing && targets.contains(name))
         let path: UIBezierPath
         switch profile.keyShape {
         case 0: path = UIBezierPath(ovalIn: r)
@@ -218,28 +221,63 @@ final class KeyboardView: UIView {
             for x in [o.minX, o.maxX, o.minX - r.width, o.maxX - r.width] where abs(x - r.minX) < snap { r.origin.x = x }
             for y in [o.minY, o.maxY, o.minY - r.height, o.maxY - r.height] where abs(y - r.minY) < snap { r.origin.y = y }
         }
-        r.origin.x = min(max(r.minX, area.minX), area.maxX - r.width)
-        r.origin.y = min(max(r.minY, area.minY), area.maxY - r.height)
-        rects[name] = r
+        rects[name] = r.moved(into: area)
         remember(name)
         setNeedsDisplay()
     }
     private func remember(_ name: String) {
         let r = rects[name]!
-        let p = KeyLayout.Point(x: Double((r.midX - area.minX) / area.width), y: Double((r.midY - area.minY) / area.height))
-        if area.width > area.height { layout.landscape[name] = p } else { layout.portrait[name] = p }
+        let p = KeyLayout.Placed(x: Double((r.midX - area.minX) / area.width), y: Double((r.midY - area.minY) / area.height), w: Double(r.width / area.width), h: Double(r.height / area.height))
+        if area.width > area.height {
+            if layout.landscapeKeys == nil { layout.landscapeKeys = [:] }
+            layout.landscapeKeys![name] = p
+        } else {
+            if layout.portraitKeys == nil { layout.portraitKeys = [:] }
+            layout.portraitKeys![name] = p
+        }
     }
-    /// Starts from what is on the screen now
-    func adoptCurrent(type: Int) {
-        guard type != 0 else { return }
-        layout.base = type
-        layout.portrait = [:]; layout.landscape = [:]; layout.scale = [:]; layout.hidden = []; layout.shown = []
+    /// An own layout with exactly what is on the screen now. `room` is the height of the picture's part.
+    func snapshot(type: Int, room: Double?) {
+        if type != 0 { layout = KeyLayout(); layout.base = type }
+        if area.width <= area.height, layout.portraitRoom == nil { layout.portraitRoom = room }
         rects.keys.forEach { remember($0) }
     }
-    func resizeSelected(by k: Double) {
-        guard let s = selected, let g = VirtualKey.all[s]?.group else { return }
-        layout.scale[g] = min(2.5, max(0.4, (layout.scale[g] ?? 1) * k))
+
+    enum Scope: Int { case key, group, all }
+    var scope = Scope.key { didSet { setNeedsDisplay() } }
+    private static let clusters: [Set<String>] = [
+        Set((0...9).map { "\($0)" } + ["*", "#"]), ["UP", "DOWN", "LEFT", "RIGHT", "UP_LEFT", "UP_RIGHT", "DOWN_LEFT", "DOWN_RIGHT", "FIRE"], ["L", "R"], ["A", "B", "C", "D"], ["MENU"],
+    ]
+    /// Keys the resize buttons act on
+    var targets: Set<String> {
+        if scope == .all { return visible }
+        guard let s = selected else { return [] }
+        if scope == .key { return [s] }
+        return (Self.clusters.first { $0.contains(s) } ?? [s]).intersection(visible.union([s]))
     }
+    /// Keys grow from their common centre together with the distances between them, so they never climb onto each other.
+    func resize(_ kx: CGFloat, _ ky: CGFloat) {
+        let names = targets
+        guard let one = names.first else { return }
+        let box = names.reduce(rects[one]!) { $0.union(rects[$1]!) }
+        let small = names.map { min(rects[$0]!.width, 1000) }.min()!, low = names.map { rects[$0]!.height }.min()!
+        let x = min(max(kx, 22 / small), max(1, area.width / box.width)), y = min(max(ky, 22 / low), max(1, area.height / box.height))
+        let to = CGRect(x: box.midX - box.width * x / 2, y: box.midY - box.height * y / 2, width: box.width * x, height: box.height * y).moved(into: area)
+        for n in names {
+            let r = rects[n]!
+            rects[n] = CGRect(x: to.minX + (r.minX - box.minX) * x, y: to.minY + (r.minY - box.minY) * y, width: r.width * x, height: r.height * y)
+            remember(n)
+        }
+        setNeedsDisplay()
+    }
+    @objc private func pinched(_ g: UIPinchGestureRecognizer) {
+        guard editing else { return }
+        if g.state == .began { held = [:] }
+        resize(g.scale, g.scale)
+        g.scale = 1
+        if g.state == .ended { onLayout?(layout) }
+    }
+
     var selectedVisible: Bool { selected.map { visible.contains($0) } ?? false }
     func toggleSelected() {
         guard let s = selected else { return }

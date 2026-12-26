@@ -43,9 +43,15 @@ struct VirtualKey {
 
 /// The user's own arrangement on top of one of the standard layouts.
 struct KeyLayout: Codable, Equatable {
+    /// Centre and size of a key as shares of the screen
+    struct Placed: Codable, Equatable { var x: Double, y: Double, w: Double, h: Double }
     struct Point: Codable, Equatable { var x: Double, y: Double }
     var base = 3
-    var portrait: [String: Point] = [:]    // key centre, as a share of the screen
+    var portraitKeys: [String: Placed]?
+    var landscapeKeys: [String: Placed]?
+    var portraitRoom: Double?              // share of the height left to the picture
+    // Version 1.0 kept only centres and a scale per group
+    var portrait: [String: Point] = [:]
     var landscape: [String: Point] = [:]
     var scale: [Int: Double] = [:]         // by key group
     var hidden: Set<String> = []
@@ -65,14 +71,19 @@ struct KeyLayout: Codable, Equatable {
         }
     }
 
+    var isEmpty: Bool { portraitKeys == nil && landscapeKeys == nil && portrait.isEmpty && landscape.isEmpty }
+    /// Keys that a standard layout shows, counted in key sizes
+    static func columns(_ type: Int) -> CGFloat { [1: 6, 2: 6, 5: 5, 6: 5][type] ?? 6.2 }
+    static func rows(_ type: Int) -> CGFloat { [1: 3.75, 2: 3.75, 6: 3][type] ?? 4 }
+
     static func isPhone(_ type: Int) -> Bool { type == 1 || type == 2 }
 
     /// Rectangles of all keys; `visible` tells which of them are on the screen.
-    func place(type: Int, in area: CGRect, unit: CGFloat) -> (rects: [String: CGRect], visible: Set<String>) {
+    func place(type: Int, in area: CGRect, unit: CGSize) -> (rects: [String: CGRect], visible: Set<String>) {
         let variant = type == 0 ? base : type
         let rules = KeyLayout.rules[variant] ?? KeyLayout.rules[3]!
         let phone = KeyLayout.isPhone(variant)
-        let size = CGSize(width: unit * (phone ? 2 : 1), height: unit * (phone ? 0.75 : 1))
+        let size = CGSize(width: unit.width * (phone ? 2 : 1), height: unit.height * (phone ? 0.75 : 1))
         var rects: [String: CGRect] = [:], visible: Set<String> = []
         let byKey = Dictionary(uniqueKeysWithValues: rules.map { ($0.key, $0) })
         func rect(_ key: String, _ depth: Int) -> CGRect {
@@ -93,7 +104,15 @@ struct KeyLayout: Codable, Equatable {
             if r.visible { visible.insert(r.key) }
         }
         if type == 0 {
-            let own = area.width > area.height ? landscape : portrait
+            let wide = area.width > area.height
+            if let own = wide ? landscapeKeys : portraitKeys {
+                for (key, p) in own {
+                    let w = min(CGFloat(p.w), 1) * area.width, h = min(CGFloat(p.h), 1) * area.height
+                    rects[key] = CGRect(x: area.minX + CGFloat(p.x) * area.width - w / 2, y: area.minY + CGFloat(p.y) * area.height - h / 2, width: w, height: h).moved(into: area)
+                }
+                return (rects, visible.union(shown).subtracting(hidden))
+            }
+            let own = wide ? landscape : portrait
             for (key, var r) in rects {
                 let s = CGFloat(scale[VirtualKey.all[key]?.group ?? 0] ?? 1)
                 var c = CGPoint(x: r.midX, y: r.midY)
@@ -105,5 +124,14 @@ struct KeyLayout: Codable, Equatable {
             visible = visible.union(shown).subtracting(hidden)
         }
         return (rects, visible)
+    }
+}
+
+extension CGRect {
+    func moved(into area: CGRect) -> CGRect {
+        var r = self
+        r.origin.x = max(area.minX, min(r.minX, area.maxX - r.width))
+        r.origin.y = max(area.minY, min(r.minY, area.maxY - r.height))
+        return r
     }
 }

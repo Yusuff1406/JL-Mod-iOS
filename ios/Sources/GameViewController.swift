@@ -14,7 +14,8 @@ final class GameViewController: UIViewController, UIKeyInput {
     private let menuButton = UIButton(type: .system)
     private let fps = UILabel()
     private let editor = UIStackView()
-    private let resizeButtons = [UIButton(type: .system), UIButton(type: .system), UIButton(type: .system)]
+    private var resizeButtons: [UIButton] = []
+    private var hideButton = UIButton(type: .system)
     private let closing = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
     private var link: CADisplayLink?
     private let pad = GamePad()
@@ -23,6 +24,8 @@ final class GameViewController: UIViewController, UIKeyInput {
     private var ended = false, paused = false, leaving = false
     private var lockedOrientation: UIInterfaceOrientationMask?
     private var typing = false
+    private var roomShare = 1.0
+    private let scopes = UISegmentedControl(items: [T("Кнопка", "Key"), T("Группа", "Group"), T("Все", "All")])
 
     init(game: Game, midlet: Midlet) {
         self.game = game
@@ -120,7 +123,14 @@ final class GameViewController: UIViewController, UIKeyInput {
         let demo = UserDefaults.standard.string(forKey: "demo")
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             if demo == "menu", self.presentedViewController == nil { self.openMenu() }
-            if demo == "edit" { self.edit(true) }
+            if demo == "digits" { var p = self.profile; p.keyboardType = 5; p.showFps = true; self.apply(p) }
+            if demo == "edit" {
+                self.edit(true)
+                self.scopes.selectedSegmentIndex = 2
+                self.keys.scope = .all
+                self.keys.resize(0.8, 0.8)
+                self.saveLayout()
+            }
             if demo == "exit" { self.leave() }
             if demo == "form" { self.session.post(0, PhoneKey.softLeft); self.session.post(2, PhoneKey.softLeft) }
         }
@@ -221,7 +231,7 @@ final class GameViewController: UIViewController, UIKeyInput {
         if bounds.width > bounds.height { // the same margins on both sides keep the picture in the middle
             let side = max(inset.left, inset.right)
             area = CGRect(x: side, y: inset.top, width: bounds.width - 2 * side, height: bounds.height - inset.top - inset.bottom)
-        }
+        } else if inset.bottom > 20 { area.size.height += inset.bottom - 20 } // up to the home indicator
         let size = screen.frameSize == .zero ? CGSize(width: profile.width, height: profile.height) : screen.frameSize
         let place = arrange(size, area)
         screen.frame = place.screen
@@ -231,30 +241,43 @@ final class GameViewController: UIViewController, UIKeyInput {
 
         let own = keys.hasMenuKey && !keys.editing
         menuButton.isHidden = own || keys.editing || forms.isCovering
-        menuButton.frame = CGRect(x: area.maxX - 42, y: area.minY + 6, width: 36, height: 36)
-        fps.frame = CGRect(x: area.minX + 6, y: area.minY + 6, width: 34, height: 18)
-        let e = editor.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
-        editor.frame = CGRect(x: area.midX - min(e.width, area.width) / 2, y: area.minY + 6, width: min(e.width, area.width), height: 44)
+        // Beside the camera, where the game has no picture anyway
+        let ears = bounds.height > bounds.width && inset.top >= 44
+        menuButton.frame = CGRect(x: area.maxX - (ears ? 58 : 42), y: ears ? inset.top - 42 : area.minY + 6, width: 36, height: 36)
+        fps.frame = CGRect(x: area.minX + (ears ? 26 : 6), y: ears ? inset.top - 33 : area.minY + 6, width: 34, height: 18)
+        editor.frame = CGRect(x: area.midX - min(372, area.width - 8) / 2, y: area.minY + 6, width: min(372, area.width - 8), height: 92)
     }
 
-    /// Finds the size of the keys and of the picture. In portrait they share the height, so the keys do not cover the game.
-    private func arrange(_ size: CGSize, _ area: CGRect) -> (screen: CGRect, unit: CGFloat) {
-        let short = min(area.width, area.height)
-        var unit = min(short / 6, 88)
+    /// Finds the size of the keys and of the picture. In portrait they share the height, so the keys do not cover the game,
+    /// and the keys take all the room that is left.
+    private func arrange(_ size: CGSize, _ area: CGRect) -> (screen: CGRect, unit: CGSize) {
+        let short = min(area.width, area.height), tall = area.height > area.width, layout = keys.layout
+        let own = profile.keyboardType == 0, type = own ? layout.base : profile.keyboardType
+        let rows = KeyLayout.rows(type), columns = KeyLayout.columns(type), scale = own ? 1 : CGFloat(profile.keyScale) / 100
+        let normal = min(short / 6, 88)
+        var unit = CGSize(width: normal, height: normal)
         var room = area
-        // An own layout keeps the key size of the layout it was made from
-        let type = profile.keyboardType == 0 ? keys.layout.base : profile.keyboardType
-        if profile.showKeyboard, area.height > area.width, profile.scaleType == 1 {
-            func top(_ u: CGFloat) -> CGFloat {
-                let p = keys.layout.place(type: type, in: area, unit: u)
-                return p.visible.compactMap { p.rects[$0]?.minY }.min() ?? area.maxY
-            }
-            let wanted = min(area.width * size.height / size.width, area.height) * CGFloat(profile.scaleRatio) / 100 + CGFloat(profile.padding)
-            let least = unit * 0.72
-            while unit > least, top(unit) < area.minY + wanted { unit -= 1 }
-            let free = top(unit) - area.minY - 4
-            if free > area.height * 0.35 { room.size.height = min(room.height, max(free, 120)) }
+        func top(_ u: CGSize) -> CGFloat {
+            let p = layout.place(type: type, in: area, unit: u)
+            return p.visible.compactMap { p.rects[$0]?.minY }.min() ?? area.maxY
         }
+        let wanted = min(area.width * size.height / size.width, area.height) * CGFloat(profile.scaleRatio) / 100 + CGFloat(profile.padding)
+        if own, tall, layout.portraitKeys != nil {
+            if let r = layout.portraitRoom, profile.showKeyboard, profile.scaleType == 1 { room.size.height = area.height * CGFloat(min(1, max(0.2, r))) }
+        } else if own, tall, !layout.portrait.isEmpty { // arranged in version 1.0
+            while unit.width > normal * 0.72, top(unit) < area.minY + wanted { unit.width -= 1; unit.height -= 1 }
+            if profile.showKeyboard, profile.scaleType == 1 { room.size.height = max(area.height * 0.35, top(unit) - area.minY - 4) }
+        } else if tall {
+            let left = (area.height - wanted - 6) / rows
+            var h = profile.scaleType == 1 ? min(max(left, normal * 0.72), min(short * 0.24, 110)) : normal
+            h = min(h * scale, area.height * 0.6 / rows)
+            unit = CGSize(width: min(area.width / columns, h * 1.5, 130) * min(1, scale), height: h)
+            if profile.showKeyboard, profile.scaleType == 1 { room.size.height = min(area.height, max(area.height * 0.35, top(unit) - area.minY - 4)) }
+        } else {
+            let u = min(normal * scale, area.height / rows, area.width / 2 / 3)
+            unit = CGSize(width: u, height: u)
+        }
+        roomShare = Double(room.height / area.height)
         var w = size.width, h = size.height
         switch profile.scaleType {
         case 0: break
@@ -307,6 +330,8 @@ final class GameViewController: UIViewController, UIKeyInput {
             dismiss(animated: true)
             if let i = ScreenView.snapshot() { UIImageWriteToSavedPhotosAlbum(i, nil, nil, nil); toast(T("Скриншот сохранён в «Фото»", "The screenshot is in Photos")) }
         case .edit: dismiss(animated: true) { self.edit(true) }
+        case .saveLayout: dismiss(animated: true) { self.nameLayout() }
+        case .useLayout(let name): dismiss(animated: true) { self.use(name) }
         case .type:
             dismiss(animated: true) {
                 self.typing.toggle()
@@ -358,29 +383,73 @@ final class GameViewController: UIViewController, UIKeyInput {
     // MARK: layout editor
 
     private func buildEditor() {
-        func button(_ b: UIButton, _ icon: String, _ name: String, _ f: @escaping () -> Void) -> UIButton {
+        func button(_ icon: String, _ name: String, _ f: @escaping () -> Void) -> UIButton {
+            let b = UIButton(type: .system)
             b.setImage(UIImage(systemName: icon), for: .normal)
             b.accessibilityLabel = name
             b.tintColor = .white
             b.addAction(UIAction { _ in f() }, for: .touchUpInside)
-            b.widthAnchor.constraint(equalToConstant: 48).isActive = true
             return b
         }
-        editor.axis = .horizontal
+        func size(_ icon: String, _ name: String, _ x: CGFloat, _ y: CGFloat) -> UIButton {
+            let b = button(icon, name) { [weak self] in
+                self?.keys.resize(x, y)
+                self?.saveLayout()
+            }
+            resizeButtons.append(b)
+            return b
+        }
+        func label(_ icon: String) -> UIView {
+            let v = UIImageView(image: UIImage(systemName: icon))
+            v.tintColor = UIColor(white: 0.6, alpha: 1)
+            v.contentMode = .center
+            return v
+        }
+        editor.axis = .vertical
+        editor.distribution = .fillEqually
         editor.backgroundColor = UIColor(white: 0.12, alpha: 0.95)
         editor.layer.cornerRadius = 14
+        editor.isLayoutMarginsRelativeArrangement = true
+        editor.layoutMargins = UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10)
+
+        scopes.selectedSegmentIndex = 0
+        scopes.overrideUserInterfaceStyle = .dark
+        scopes.addAction(UIAction { [weak self] _ in
+            guard let self = self else { return }
+            self.keys.scope = KeyboardView.Scope(rawValue: self.scopes.selectedSegmentIndex) ?? .key
+            self.updateEditor()
+        }, for: .valueChanged)
         let done = UIButton(type: .system)
         done.setTitle(T("Готово", "Done"), for: .normal)
         done.titleLabel?.font = .preferredFont(forTextStyle: .headline)
-        done.tintColor = UIColor(named: "AccentColor")
+        done.tintColor = UIColor(rgb: 0x68BED1)
         done.addAction(UIAction { [weak self] _ in self?.edit(false) }, for: .touchUpInside)
-        done.widthAnchor.constraint(equalToConstant: 88).isActive = true
-        [button(resizeButtons[0], "minus.magnifyingglass", T("Мельче", "Smaller")) { [weak self] in self?.changeKeys { $0.resizeSelected(by: 1 / 1.1) } },
-         button(resizeButtons[1], "plus.magnifyingglass", T("Крупнее", "Larger")) { [weak self] in self?.changeKeys { $0.resizeSelected(by: 1.1) } },
-         button(resizeButtons[2], "eye.slash", T("Скрыть или показать", "Hide or show")) { [weak self] in self?.changeKeys { $0.toggleSelected() } },
-         button(UIButton(type: .system), "arrow.counterclockwise", T("Вернуть как было", "Reset")) { [weak self] in
-             self?.changeKeys { let b = $0.layout.base; $0.layout = KeyLayout(); $0.layout.base = b }
-         }, done].forEach { editor.addArrangedSubview($0) }
+        done.setContentHuggingPriority(.required, for: .horizontal)
+        done.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let first = UIStackView(arrangedSubviews: [scopes, done])
+        first.spacing = 14
+        first.alignment = .center
+
+        hideButton = button("eye.slash", T("Скрыть или показать", "Hide or show")) { [weak self] in
+            self?.keys.toggleSelected()
+            self?.saveLayout()
+        }
+        let second = UIStackView(arrangedSubviews: [
+            label("arrow.left.and.right"), size("minus", T("Уже", "Narrower"), 1 / 1.08, 1), size("plus", T("Шире", "Wider"), 1.08, 1),
+            label("arrow.up.and.down"), size("minus", T("Ниже", "Lower"), 1, 1 / 1.08), size("plus", T("Выше", "Taller"), 1, 1.08),
+            hideButton,
+            button("arrow.counterclockwise", T("Вернуть стандартную", "Back to standard")) { [weak self] in
+                guard let self = self else { return }
+                let base = self.keys.layout.base
+                self.keys.layout = KeyLayout()
+                self.keys.layout.base = base
+                self.saveLayout()
+            },
+            button("square.and.arrow.down", T("Сохранить под именем", "Save with a name")) { [weak self] in self?.nameLayout() },
+        ])
+        second.distribution = .fillEqually
+        editor.addArrangedSubview(first)
+        editor.addArrangedSubview(second)
         editor.isHidden = true
         view.addSubview(editor)
         updateEditor()
@@ -388,10 +457,8 @@ final class GameViewController: UIViewController, UIKeyInput {
 
     private func edit(_ on: Bool) {
         if on {
-            keys.adoptCurrent(type: profile.keyboardType)
-            game.config.save(keys.layout)
+            adopt()
             var p = profile
-            p.keyboardType = 0
             p.showKeyboard = true
             apply(p)
         } else { game.config.save(keys.layout) }
@@ -400,15 +467,62 @@ final class GameViewController: UIViewController, UIKeyInput {
         updateEditor()
         view.setNeedsLayout()
     }
-    private func changeKeys(_ f: (KeyboardView) -> Void) {
-        f(keys)
+    /// Turns what is on the screen into the user's own layout
+    private func adopt() {
+        guard profile.keyboardType != 0 || keys.layout.isEmpty else { return }
+        view.layoutIfNeeded()
+        let old = keys.layout
+        if profile.keyboardType != 0, !old.isEmpty, !LayoutLibrary.contains(old) {
+            LayoutLibrary.save(old, as: game.name + T(" (прежняя)", " (previous)"))
+        }
+        keys.snapshot(type: profile.keyboardType, room: roomShare)
+        game.config.save(keys.layout)
+        var p = profile
+        p.keyboardType = 0
+        apply(p)
+    }
+    private func saveLayout() {
         game.config.save(keys.layout)
         view.setNeedsLayout()
         updateEditor()
     }
     private func updateEditor() {
-        resizeButtons.forEach { $0.isEnabled = keys.selected != nil }
-        resizeButtons[2].setImage(UIImage(systemName: keys.selected == nil || keys.selectedVisible ? "eye.slash" : "eye"), for: .normal)
+        resizeButtons.forEach { $0.isEnabled = !keys.targets.isEmpty }
+        hideButton.isEnabled = keys.selected != nil
+        hideButton.setImage(UIImage(systemName: keys.selected == nil || keys.selectedVisible ? "eye.slash" : "eye"), for: .normal)
+    }
+
+    private func nameLayout() {
+        let a = UIAlertController(title: T("Сохранить раскладку", "Save the layout"), message: T("Её можно будет выбрать в любой игре.", "Any game will be able to use it."), preferredStyle: .alert)
+        a.addTextField { f in
+            f.text = LayoutLibrary.freeName
+            f.clearButtonMode = .whileEditing
+        }
+        a.addAction(UIAlertAction(title: T("Отмена", "Cancel"), style: .cancel))
+        a.addAction(UIAlertAction(title: T("Сохранить", "Save"), style: .default) { [weak self, weak a] _ in
+            let name = (a?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let self = self, !name.isEmpty else { return }
+            guard LayoutLibrary.exists(name) else { self.store(name); return }
+            let q = UIAlertController(title: T("Заменить «\(name)»?", "Replace “\(name)”?"), message: nil, preferredStyle: .alert)
+            q.addAction(UIAlertAction(title: T("Отмена", "Cancel"), style: .cancel))
+            q.addAction(UIAlertAction(title: T("Заменить", "Replace"), style: .destructive) { _ in self.store(name) })
+            self.present(q, animated: true)
+        })
+        present(a, animated: true)
+    }
+    private func store(_ name: String) {
+        adopt()
+        LayoutLibrary.save(keys.layout, as: name)
+        toast(T("Раскладка сохранена", "The layout is saved"))
+    }
+    private func use(_ name: String) {
+        guard let l = LayoutLibrary.load(name) else { return }
+        if !keys.layout.isEmpty, !LayoutLibrary.contains(keys.layout) { LayoutLibrary.save(keys.layout, as: game.name + T(" (прежняя)", " (previous)")) }
+        game.config.save(l)
+        var p = profile
+        p.keyboardType = 0
+        p.showKeyboard = true
+        apply(p)
     }
 
     // MARK: hardware and system keyboards

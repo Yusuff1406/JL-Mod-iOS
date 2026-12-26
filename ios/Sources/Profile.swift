@@ -21,6 +21,7 @@ struct Profile: Equatable {
     var touch = true
     var showKeyboard = true
     var keyboardType = 3         // 0 own, 1 phone, 2 phone with arrows, 3 digits + arrows, 4 arrows + digits, 5 digits, 6 arrows
+    var keyScale = 100           // percent of the size that fits by itself
     var keyShape = 2             // 0 oval, 1 rectangle, 2 rounded
     var keyAlpha = 150
     var keyOpaque = true         // full opacity while the keyboard does not cover the game
@@ -99,7 +100,7 @@ extension Profile: Codable {
         case keyAlpha = "VirtualKeyboardAlpha", keyOpaque = "VirtualKeyboardForceOpacity", keyFeedback = "VirtualKeyboardFeedback"
         case keyHideDelay = "VirtualKeyboardDelay", keyBack = "VirtualKeyboardColorBackground", keyBackPressed = "VirtualKeyboardColorBackgroundSelected"
         case keyText = "VirtualKeyboardColorForeground", keyTextPressed = "VirtualKeyboardColorForegroundSelected", keyOutline = "VirtualKeyboardColorOutline"
-        case keyCodes = "Layout", customKeys = "IosCustomKeys", soundBank = "SoundBank", properties = "SystemProperties", skipResume = "SkipResumeCall"
+        case keyScale = "IosKeyScale", keyCodes = "Layout", customKeys = "IosCustomKeys", soundBank = "SoundBank", properties = "SystemProperties", skipResume = "SkipResumeCall"
     }
 
     init(from decoder: Decoder) throws {
@@ -111,7 +112,7 @@ extension Profile: Codable {
         get(.padding, &padding); get(.immediate, &immediate); get(.scale3D, &scale3D)
         get(.showFps, &showFps); get(.fpsLimit, &fpsLimit); get(.forceFullscreen, &forceFullscreen)
         get(.fontSmall, &fontSmall); get(.fontMedium, &fontMedium); get(.fontLarge, &fontLarge); get(.fontAA, &fontAA)
-        get(.touch, &touch); get(.showKeyboard, &showKeyboard); get(.keyboardType, &keyboardType); get(.keyShape, &keyShape)
+        get(.touch, &touch); get(.showKeyboard, &showKeyboard); get(.keyboardType, &keyboardType); get(.keyShape, &keyShape); get(.keyScale, &keyScale)
         get(.keyAlpha, &keyAlpha); get(.keyOpaque, &keyOpaque); get(.keyFeedback, &keyFeedback)
         get(.keyHideDelay, &keyHideDelay); get(.keyBack, &keyBack); get(.keyBackPressed, &keyBackPressed)
         get(.keyText, &keyText); get(.keyTextPressed, &keyTextPressed); get(.keyOutline, &keyOutline)
@@ -134,7 +135,7 @@ extension Profile: Codable {
         try c.encode(immediate, forKey: .immediate); try c.encode(scale3D, forKey: .scale3D)
         try c.encode(showFps, forKey: .showFps); try c.encode(fpsLimit, forKey: .fpsLimit); try c.encode(forceFullscreen, forKey: .forceFullscreen)
         try c.encode(fontSmall, forKey: .fontSmall); try c.encode(fontMedium, forKey: .fontMedium); try c.encode(fontLarge, forKey: .fontLarge); try c.encode(fontAA, forKey: .fontAA)
-        try c.encode(touch, forKey: .touch); try c.encode(showKeyboard, forKey: .showKeyboard); try c.encode(keyboardType, forKey: .keyboardType); try c.encode(keyShape, forKey: .keyShape)
+        try c.encode(touch, forKey: .touch); try c.encode(showKeyboard, forKey: .showKeyboard); try c.encode(keyboardType, forKey: .keyboardType); try c.encode(keyShape, forKey: .keyShape); try c.encode(keyScale, forKey: .keyScale)
         try c.encode(keyAlpha, forKey: .keyAlpha); try c.encode(keyOpaque, forKey: .keyOpaque); try c.encode(keyFeedback, forKey: .keyFeedback)
         try c.encode(keyHideDelay, forKey: .keyHideDelay); try c.encode(keyBack, forKey: .keyBack); try c.encode(keyBackPressed, forKey: .keyBackPressed)
         try c.encode(keyText, forKey: .keyText); try c.encode(keyTextPressed, forKey: .keyTextPressed); try c.encode(keyOutline, forKey: .keyOutline)
@@ -172,5 +173,22 @@ struct ConfigFolder {
     func copy(from other: ConfigFolder) {
         save(other.load())
         save(other.loadLayout())
+    }
+}
+
+/// Named keyboards that any game can use.
+enum LayoutLibrary {
+    static var names: [String] { Folders.list(Folders.layouts).filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) } }
+    private static func url(_ name: String) -> URL { Folders.layouts.appendingPathComponent(name.fileName + ".json") }
+    static func exists(_ name: String) -> Bool { FileManager.default.fileExists(atPath: url(name).path) }
+    static func save(_ l: KeyLayout, as name: String) { try? JSONEncoder().encode(l).write(to: url(name), options: .atomic) }
+    static func load(_ name: String) -> KeyLayout? { (try? Data(contentsOf: url(name))).flatMap { try? JSONDecoder().decode(KeyLayout.self, from: $0) } }
+    static func delete(_ name: String) { try? FileManager.default.removeItem(at: url(name)) }
+    static func rename(_ name: String, to new: String) { if !exists(new) { try? FileManager.default.moveItem(at: url(name), to: url(new)) } }
+    static func contains(_ l: KeyLayout) -> Bool { names.contains { load($0) == l } }
+    static var freeName: String {
+        var n = 1
+        while exists(T("Раскладка", "Layout") + " \(n)") { n += 1 }
+        return T("Раскладка", "Layout") + " \(n)"
     }
 }
