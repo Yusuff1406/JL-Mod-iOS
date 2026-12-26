@@ -46,19 +46,35 @@ final class ImportTests: XCTestCase {
         }
         shot("22-files")
         guard let cell = first([files.cells.matching(file).firstMatch]) else { print("[check] files\n" + files.debugDescription); return XCTFail("no file in Files") }
-        cell.press(forDuration: 1.5)
-        guard let share = first([files.buttons["Share"], files.menuItems["Share"]]) else { shot("23-menu"); return XCTFail("no Share") }
-        share.tap()
-        sleep(4)
-        shot("23-share")
+        // A plain tap: Files hands the file over to the application that opens this type
+        cell.tap()
+        sleep(6)
+        shot("23-tapped")
+        let app = XCUIApplication()
+        if app.wait(for: .runningForeground, timeout: 3) { return checkArrived(app) }
+        // Otherwise it is a preview, with the share button on it
+        guard let share = first([files.buttons["Share"], files.navigationBars.buttons["Share"], files.toolbars.buttons["Share"]]) else {
+            print("[check] preview\n" + files.debugDescription)
+            return XCTFail("no Share")
+        }
+        share.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(5)
+        shot("24-share")
         let p = NSPredicate(format: "label CONTAINS 'JL-Mod'")
-        guard let target = first([files.cells.matching(p).firstMatch, files.buttons.matching(p).firstMatch, files.otherElements.matching(p).firstMatch]) else {
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        guard let target = first([files.cells.matching(p).firstMatch, files.collectionViews.buttons.matching(p).firstMatch, board.cells.matching(p).firstMatch]) else {
             print("[check] share sheet\n" + files.debugDescription)
             return XCTFail("JL-Mod is not in the share sheet")
         }
         target.tap()
-        sleep(5)
-        shot("24-shared")
-        XCTAssertTrue(XCUIApplication().wait(for: .runningForeground, timeout: 8), "JL-Mod did not open")
+        checkArrived(app)
+    }
+
+    /// The game is already there, so its arrival is a question about replacing it.
+    private func checkArrived(_ app: XCUIApplication) {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8), "JL-Mod did not open")
+        let asked = app.alerts.firstMatch.waitForExistence(timeout: 10)
+        shot("25-arrived")
+        XCTAssertTrue(asked, "the file did not arrive")
     }
 }
