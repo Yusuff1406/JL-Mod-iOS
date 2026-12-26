@@ -82,7 +82,7 @@ final class ScreenView: UIView {
         var mode = Int32(filter)
         e.setRenderPipelineState(pipeline)
         e.setFragmentTexture(texture, index: 0)
-        e.setFragmentBytes(&u, length: MemoryLayout.size(ofValue: u), index: 0)
+        e.setFragmentBytes(&u, length: 16, index: 0)
         e.setFragmentBytes(&mode, length: 4, index: 1)
         e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         e.endEncoding()
