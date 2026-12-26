@@ -242,8 +242,9 @@ final class GameViewController: UIViewController, UIKeyInput {
         let short = min(area.width, area.height)
         var unit = min(short / 6, 88)
         var room = area
-        let type = profile.keyboardType
-        if profile.showKeyboard, area.height > area.width, type != 0, profile.scaleType == 1 {
+        // An own layout keeps the key size of the layout it was made from
+        let type = profile.keyboardType == 0 ? keys.layout.base : profile.keyboardType
+        if profile.showKeyboard, area.height > area.width, profile.scaleType == 1 {
             func top(_ u: CGFloat) -> CGFloat {
                 let p = keys.layout.place(type: type, in: area, unit: u)
                 return p.visible.compactMap { p.rects[$0]?.minY }.min() ?? area.maxY

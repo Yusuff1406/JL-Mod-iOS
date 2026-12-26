@@ -11,6 +11,8 @@ struct LibraryView: View {
     @State private var deleting: Game?
     @State private var clearing: Game?
 
+    private static var demoDone = false
+
     enum Sheet: Identifiable {
         case config(Game), info(Game), rename(Game), settings, templates
         var id: String {
@@ -61,7 +63,8 @@ struct LibraryView: View {
             let d = UserDefaults.standard
             if d.string(forKey: "demo") == "settings" { after { sheet = .settings } }
             if d.string(forKey: "demo") == "config", let g = library.games.first { after { sheet = .config(g) } }
-            if let id = d.string(forKey: "autorun"), let g = library.games.first(where: { $0.id == id }) { after { library.play(g, g.midlets[0]) } }
+            if !Self.demoDone, let id = d.string(forKey: "autorun"), let g = library.games.first(where: { $0.id == id }) { after { library.play(g, g.midlets[0]) } }
+            Self.demoDone = true
             #endif
         }
         .confirmationDialog(T("Что запустить?", "What to start?"), isPresented: has($choosing), titleVisibility: .visible, presenting: choosing) { g in
