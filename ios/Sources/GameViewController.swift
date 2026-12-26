@@ -120,6 +120,8 @@ final class GameViewController: UIViewController, UIKeyInput {
         let demo = UserDefaults.standard.string(forKey: "demo")
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             if demo == "menu", self.presentedViewController == nil { self.openMenu() }
+            if demo == "edit" { self.edit(true) }
+            if demo == "exit" { self.leave() }
             if demo == "form" { self.session.post(0, PhoneKey.softLeft); self.session.post(2, PhoneKey.softLeft) }
         }
         #endif

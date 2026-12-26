@@ -18,6 +18,8 @@ run -demo settings; shot 5 04-settings
 run -autorun GfxTest; shot 9 05-gfx
 run -autorun GfxTest -demo menu; shot 9 06-menu
 run -autorun GfxTest -demo form; shot 10 07-form
+run -autorun GfxTest -demo exit; shot 12 11-after-exit
+run -autorun McTest -demo edit; shot 9 12-edit
 run -autorun M3GTest; shot 9 08-m3g; cp "$D/log.txt" ../m3g.log
 run -autorun McTest; shot 9 09-mascot; cp "$D/log.txt" ../mascot.log
 run -autorun MiscTest; shot 25 10-misc; cp "$D/log.txt" ../misc.log

@@ -173,9 +173,9 @@ private struct FullScreen: View {
         let rest = s.commands.filter { $0.id != back?.id }
         VStack(spacing: 0) {
             HStack {
-                Group { if let b = back { Button(b.label) { model.command(s, b) } } }.frame(maxWidth: .infinity, alignment: .leading)
+                HStack { if let b = back { Button(b.label) { model.command(s, b) } } }.frame(maxWidth: .infinity, alignment: .leading)
                 Text(s.title).font(.headline).lineLimit(1).layoutPriority(1)
-                Group {
+                HStack {
                     if rest.count == 1 { Button(rest[0].label) { model.command(s, rest[0]) } } else if rest.count > 1 {
                         Menu { ForEach(rest) { c in Button(c.long.isEmpty ? c.label : c.long) { model.command(s, c) } } } label: { Text(T("Меню", "Menu")) }
                     }
