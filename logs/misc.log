@@ -1,0 +1,68 @@
+MiscTest 1.0, iOS 26.2, 240x320
+[INFO] object layout: ptr=64b MemoryBlock=24 Instance=24 JArrayHeader=32 field_off=24 arr_len_off=24 arr_body_off=32
+[INFO] gc backend : immix block heap soft=262144 KB max=1048576 KB reserve=1024 KB
+[micro3d] Registered 69 native methods (GLES20 + Utils)
+[M3G] Registered 282 native methods
+[MIDlet] MiscTest 1.0, class MiscTest
+## size 240x297
+## ok sprite 6ms
+## root c:/
+## ok file 52ms
+## microedition.platform=Nokia 6233
+## microedition.configuration=CLDC-1.1
+## microedition.profiles=MIDP-2.0
+## microedition.encoding=ISO-8859-1
+## microedition.locale=ru-RU
+## microedition.m3g.version=1.1
+## microedition.media.version=1.0
+## supports.mixing=true
+## fileconn.dir.photos=null
+## mem 257359224/268435456
+## no class com.motorola.phonebook.PhoneBookRecord java.lang.ClassNotFoundException: com/motorola/phonebook/PhoneBookRecord
+## no class com.j_phone.amuse.j3d.Graphics3D java.lang.ClassNotFoundException: com/j_phone/amuse/j3d/Graphics3D
+## no class org.microemu.MIDletBridge java.lang.ClassNotFoundException: org/microemu/MIDletBridge
+## no class javax.microedition.khronos.opengles.GL10 java.lang.ClassNotFoundException: javax/microedition/khronos/opengles/GL10
+## no class com.immersion.VibeTonz java.lang.ClassNotFoundException: com/immersion/VibeTonz
+## no class com.sonyericsson.accelerometer.AccelerometerListener java.lang.ClassNotFoundException: com/sonyericsson/accelerometer/AccelerometerListener
+## ok props 77ms
+## date Sun Dec 27 10:09:48 GMT+00:00 2026
+## ok text 50ms
+## ok net 8ms
+## -1167329663
+## ok bench int loop 20M 912ms
+## 78324
+## ok bench array/call 3M 397ms
+## ok bench alloc 500k 283ms
+## ok bench drawImage 100k 58ms
+## ok bench drawString 20k 95ms
+## ok bench flush 300 11ms
+## dur 1000000
+## player audio/x-wav volumeChanged
+## player audio/x-wav started
+## FAIL wav java.lang.RuntimeException: state 400
+java.lang.RuntimeException: state 400
+    at MiscTest.check(MiscTest.java:17)
+    at MiscTest$13.run(MiscTest.java:79)
+    at MiscTest.t(MiscTest.java:16)
+    at MiscTest.all(MiscTest.java:79)
+    at MiscTest$1.run(MiscTest.java:37)
+## player audio/midi started
+## dur 749000
+## player audio/x-wav endOfMedia
+## player audio/midi endOfMedia
+## player audio/midi started
+## player audio/midi endOfMedia
+java.lang.IllegalStateException: player is closed
+    at javax.microedition.media.BasePlayer.checkClosed(BasePlayer.java:193)
+    at javax.microedition.media.BasePlayer.checkRealized(BasePlayer.java:195)
+    at javax.microedition.media.BasePlayer.getContentType(BasePlayer.java:152)
+    at MiscTest.playerUpdate(MiscTest.java:20)
+    at javax.microedition.media.BasePlayer.post(BasePlayer.java:63)
+    at javax.microedition.media.BasePlayer.close(BasePlayer.java:148)
+    at MiscTest$14.run(MiscTest.java:80)
+    at MiscTest.t(MiscTest.java:16)
+    at MiscTest.all(MiscTest.java:80)
+    at MiscTest$1.run(MiscTest.java:37)
+## ok midi 3676ms
+## ok tone 2782ms
+## all done

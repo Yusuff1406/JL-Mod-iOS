@@ -1,0 +1,9 @@
+McTest 1.0, iOS 26.2, 240x320
+[INFO] object layout: ptr=64b MemoryBlock=24 Instance=24 JArrayHeader=32 field_off=24 arr_len_off=24 arr_body_off=32
+[INFO] gc backend : immix block heap soft=262144 KB max=1048576 KB reserve=1024 KB
+[micro3d] Registered 69 native methods (GLES20 + Utils)
+[M3G] Registered 282 native methods
+[MIDlet] McTest 1.0, class McTest
+[Micro3D Test] Thread started
+[micro3d] Created OpenGL ES 2.0 context
+[micro3d] Initialized FBO 240x320

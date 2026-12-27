@@ -1,0 +1,51 @@
+M3GTest 1.0, iOS 26.2, 240x320
+[INFO] object layout: ptr=64b MemoryBlock=24 Instance=24 JArrayHeader=32 field_off=24 arr_len_off=24 arr_body_off=32
+[INFO] gc backend : immix block heap soft=262144 KB max=1048576 KB reserve=1024 KB
+[micro3d] Registered 69 native methods (GLES20 + Utils)
+[M3G] Registered 282 native methods
+[MIDlet] M3GTest 1.0, class M3GTest
+fps 144
+fps 404
+fps 505
+fps 526
+fps 606
+fps 588
+fps 598
+fps 636
+fps 552
+fps 694
+fps 636
+fps 531
+fps 507
+fps 561
+fps 558
+fps 534
+fps 564
+fps 641
+fps 502
+fps 588
+fps 621
+fps 534
+fps 740
+fps 584
+fps 625
+fps 584
+fps 561
+fps 384
+fps 531
+fps 684
+fps 641
+fps 621
+fps 729
+fps 529
+fps 621
+fps 613
+fps 666
+fps 520
+fps 469
+fps 561
+fps 591
+fps 595
+fps 502
+fps 497
+fps 450
