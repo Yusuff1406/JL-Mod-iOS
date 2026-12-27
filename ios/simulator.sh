@@ -21,6 +21,8 @@ run -autorun GfxTest -demo form; shot 10 07-form
 run -autorun GfxTest -demo exit; shot 12 11-after-exit; cp "$D/log.txt" ../exit.log
 run -autorun McTest -demo edit; shot 9 12-edit
 run -autorun GfxTest -demo digits; shot 9 13-digits
+BUILD_ONLY=1 ../host/tests/run.sh LangTest; cp ../host/tests/out/LangTest/LangTest.jar "$D/"; run; sleep 5
+for l in "" kk-KZ; do run -autorun LangTest -gameLanguage "$l"; sleep 7; grep "##" "$D/log.txt"; done
 run -autorun M3GTest; shot 9 08-m3g; cp "$D/log.txt" ../m3g.log
 run -autorun McTest; shot 9 09-mascot; cp "$D/log.txt" ../mascot.log
 run -autorun MiscTest; shot 25 10-misc; cp "$D/log.txt" ../misc.log

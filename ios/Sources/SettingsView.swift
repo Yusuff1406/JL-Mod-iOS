@@ -16,6 +16,10 @@ struct SettingsView: View {
                     }
                 }
                 Section(header: Text(T("В игре", "In games"))) {
+                    Picker(T("Язык игр", "Game language"), selection: $settings.gameLanguage) {
+                        Text(T("Как у телефона", "Same as the phone")).tag("")
+                        ForEach(GameLanguage.codes, id: \.self) { Text(GameLanguage.name($0)).tag($0) }
+                    }
                     Toggle(T("Не гасить экран", "Keep the screen on"), isOn: $settings.keepAwake)
                     Toggle(T("Вибрация", "Vibration"), isOn: $settings.vibration)
                     Toggle(T("Молчать в беззвучном режиме", "Obey the silent switch"), isOn: $settings.silentSwitch)

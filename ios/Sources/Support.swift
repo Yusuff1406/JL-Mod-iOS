@@ -63,6 +63,7 @@ final class AppSettings: ObservableObject {
     @Published var silentSwitch: Bool { didSet { d.set(silentSwitch, forKey: "silentSwitch") } }
     @Published var volume: Double { didSet { d.set(volume, forKey: "volume"); jl_audio_set_volume(Float(volume)) } }
     @Published var defaultTemplate: String { didSet { d.set(defaultTemplate, forKey: "defaultTemplate") } }
+    @Published var gameLanguage: String { didSet { d.set(gameLanguage, forKey: "gameLanguage") } }
     @Published var pad: [String: Int] { didSet { d.set(pad, forKey: "pad") } }
 
     private init() {
@@ -75,6 +76,7 @@ final class AppSettings: ObservableObject {
         silentSwitch = d.bool(forKey: "silentSwitch")
         volume = d.double(forKey: "volume")
         defaultTemplate = d.string(forKey: "defaultTemplate") ?? ""
+        gameLanguage = d.string(forKey: "gameLanguage") ?? ""
         pad = d.dictionary(forKey: "pad") as? [String: Int] ?? [:]
     }
 

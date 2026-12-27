@@ -25,7 +25,7 @@ struct ConfigView: View {
     var body: some View {
         NavigationView {
             Form {
-                screen; graphics; fonts; keyboard; codes; sound; system; profile
+                language; screen; graphics; fonts; keyboard; codes; sound; system; profile
             }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -50,6 +50,15 @@ struct ConfigView: View {
     }
 
     // MARK: sections
+
+    private var language: some View {
+        Section(header: Text(T("Язык", "Language")), footer: Text(T("Сработает, если в самом JAR есть этот язык. Некоторые игры выбирают язык только в своём меню или запоминают его при первом запуске: тогда поможет «Очистить данные», но сохранения пропадут.", "Works when the JAR itself has this language. Some games only choose it in their own menu, or remember it from the first start: “Clear data” helps then, but it erases the saves."))) {
+            Picker(T("Язык игры", "Game language"), selection: $p.language) {
+                Text(T("Общий: ", "Common: ") + GameLanguage.name(GameLanguage.resolve(""))).tag("")
+                ForEach(GameLanguage.codes, id: \.self) { Text(GameLanguage.name($0)).tag($0) }
+            }
+        }
+    }
 
     private var screen: some View {
         Section(header: Text(T("Экран", "Screen")), footer: Text(T("Разрешение, под которое сделана игра. Чаще всего 240×320.", "The resolution the game was made for, usually 240×320."))) {

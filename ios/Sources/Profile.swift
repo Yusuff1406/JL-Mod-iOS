@@ -33,6 +33,7 @@ struct Profile: Equatable {
     var soundBank = ""
     var properties = Profile.defaultProperties
     var skipResume = false
+    var language = ""            // "ru-RU"; empty: the common choice
 
     enum Filter: Int, CaseIterable, Identifiable {
         case pixel, smooth, sharp, lcd, crt, scale2x
@@ -73,8 +74,9 @@ struct Profile: Equatable {
 
     /// "key: value" lines for the emulator core
     func launchProperties(jad: String?) -> String {
-        let locale = Locale(identifier: Locale.preferredLanguages.first ?? "en-US")
-        var out = ["microedition.locale: \(locale.languageCode ?? "en")-\(locale.regionCode ?? Locale.current.regionCode ?? "US")"]
+        let code = GameLanguage.resolve(language), parts = code.components(separatedBy: "-")
+        // The properties written by the user come later and win
+        var out = ["microedition.locale: \(code)", "user.language: \(parts[0])", "user.region: \(parts.count > 1 ? parts[1] : "")"]
         out += properties.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         func add(_ k: String, _ v: Any) { out.append("jl.\(k): \(v)") }
         add("screen.width", width); add("screen.height", height)
@@ -100,7 +102,7 @@ extension Profile: Codable {
         case keyAlpha = "VirtualKeyboardAlpha", keyOpaque = "VirtualKeyboardForceOpacity", keyFeedback = "VirtualKeyboardFeedback"
         case keyHideDelay = "VirtualKeyboardDelay", keyBack = "VirtualKeyboardColorBackground", keyBackPressed = "VirtualKeyboardColorBackgroundSelected"
         case keyText = "VirtualKeyboardColorForeground", keyTextPressed = "VirtualKeyboardColorForegroundSelected", keyOutline = "VirtualKeyboardColorOutline"
-        case keyScale = "IosKeyScale", keyCodes = "Layout", customKeys = "IosCustomKeys", soundBank = "SoundBank", properties = "SystemProperties", skipResume = "SkipResumeCall"
+        case keyScale = "IosKeyScale", keyCodes = "Layout", customKeys = "IosCustomKeys", soundBank = "SoundBank", properties = "SystemProperties", skipResume = "SkipResumeCall", language = "IosLanguage"
     }
 
     init(from decoder: Decoder) throws {
@@ -116,7 +118,7 @@ extension Profile: Codable {
         get(.keyAlpha, &keyAlpha); get(.keyOpaque, &keyOpaque); get(.keyFeedback, &keyFeedback)
         get(.keyHideDelay, &keyHideDelay); get(.keyBack, &keyBack); get(.keyBackPressed, &keyBackPressed)
         get(.keyText, &keyText); get(.keyTextPressed, &keyTextPressed); get(.keyOutline, &keyOutline)
-        get(.keyCodes, &keyCodes); get(.customKeys, &customKeys); get(.soundBank, &soundBank); get(.properties, &properties); get(.skipResume, &skipResume)
+        get(.keyCodes, &keyCodes); get(.customKeys, &customKeys); get(.soundBank, &soundBank); get(.properties, &properties); get(.skipResume, &skipResume); get(.language, &language)
         var smooth = false
         get(.screenFilter, &smooth)
         if smooth { filter = Filter.smooth.rawValue }
@@ -140,7 +142,7 @@ extension Profile: Codable {
         try c.encode(keyHideDelay, forKey: .keyHideDelay); try c.encode(keyBack, forKey: .keyBack); try c.encode(keyBackPressed, forKey: .keyBackPressed)
         try c.encode(keyText, forKey: .keyText); try c.encode(keyTextPressed, forKey: .keyTextPressed); try c.encode(keyOutline, forKey: .keyOutline)
         try c.encode(keyCodes, forKey: .keyCodes); try c.encode(customKeys, forKey: .customKeys); try c.encode(soundBank, forKey: .soundBank)
-        try c.encode(properties, forKey: .properties); try c.encode(skipResume, forKey: .skipResume)
+        try c.encode(properties, forKey: .properties); try c.encode(skipResume, forKey: .skipResume); try c.encode(language, forKey: .language)
     }
 }
 
